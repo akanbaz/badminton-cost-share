@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Badminton Cost Share</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #243349;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #0ea5e9;
+    --good: #22c55e;
+    --bad: #ef4444;
+    --warn: #f59e0b;
+    --chip: #334155;
+    --chip-on: #0ea5e9;
+    --shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --chip: #e2e8f0;
+      --shadow: 0 4px 14px rgba(15,23,42,0.08);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .app {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px 14px 80px;
+  }
+  header.app-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 4px 16px;
+  }
+  header.app-head h1 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 0.2px;
+  }
+  header .sub {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--panel);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--muted);
+    user-select: none;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab.active {
+    background: var(--accent-2);
+    color: white;
+  }
+  .tab:not(.active):hover { background: var(--panel-2); }
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .toolbar .pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .session-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .session-head {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    cursor: pointer;
+    align-items: center;
+  }
+  .session-head:hover { background: var(--panel-2); }
+  .session-title { font-weight: 700; font-size: 16px; }
+  .session-meta {
+    color: var(--muted);
+    font-size: 13px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .badge.played { background: rgba(34,197,94,0.15); color: var(--good); }
+  .badge.upcoming { background: rgba(245,158,11,0.15); color: var(--warn); }
+  .session-summary {
+    text-align: right;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .session-summary strong {
+    color: var(--text);
+    display: block;
+    font-size: 16px;
+  }
+  .caret {
+    display: inline-block;
+    transition: transform 0.18s;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+  .session-card.open .caret { transform: rotate(90deg); }
+  .session-body {
+    border-top: 1px solid var(--border);
+    padding: 14px;
+    display: none;
+    background: var(--panel-2);
+  }
+  .session-card.open .session-body { display: block; }
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 4px 0 8px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .chip {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--chip);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    border: 1px solid transparent;
+    transition: background 0.12s, transform 0.06s;
+  }
+  .chip:active { transform: scale(0.96); }
+  .chip.on { background: var(--chip-on); color: white; font-weight: 600; }
+  .chip.shuttle-on { background: var(--accent); color: #0f172a; font-weight: 600; }
+  .shuttle-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .shuttle-row label { font-size: 13px; color: var(--muted); }
+  input[type="number"], input[type="text"] {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    width: 100px;
+    font-family: inherit;
+  }
+  input[type="number"]:focus, input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .breakdown {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    font-size: 13px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  .breakdown .who { color: var(--muted); }
+  .breakdown .amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .player-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+  .player-card.anand {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, var(--panel), rgba(56,189,248,0.06));
+  }
+  .player-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .player-name { font-weight: 700; font-size: 16px; }
+  .player-balance {
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .player-balance.owes { color: var(--bad); }
+  .player-balance.clear { color: var(--good); }
+  .player-balance.credit { color: var(--accent); }
+  .player-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .player-stats div strong {
+    color: var(--text);
+    font-size: 14px;
+    display: block;
+    font-variant-numeric: tabular-nums;
+  }
+  .pay-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .pay-row input { width: 90px; }
+  button {
+    background: var(--accent-2);
+    color: white;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+    transition: background 0.12s, transform 0.06s;
+  }
+  button:hover { background: var(--accent); }
+  button:active { transform: scale(0.97); }
+  button.ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  button.ghost:hover { background: var(--panel-2); color: var(--text); }
+  button.danger { background: var(--bad); }
+  button.danger:hover { background: #dc2626; }
+  .payments-list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    font-size: 12px;
+  }
+  .payments-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-top: 1px dashed var(--border);
+    color: var(--muted);
+  }
+  .payments-list li .x {
+    cursor: pointer;
+    color: var(--bad);
+    margin-left: 8px;
+    font-weight: 700;
+  }
+  .summary-block {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 16px;
+    box-shadow: var(--shadow);
+  }
+  .summary-block h3 { margin: 0 0 8px; font-size: 15px; }
+  .who-pays {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    font-size: 14px;
+    align-items: baseline;
+  }
+  .who-pays .arrow { color: var(--muted); margin: 0 6px; }
+  .who-pays .amt { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .empty {
+    color: var(--muted);
+    font-style: italic;
+    text-align: center;
+    padding: 12px;
+  }
+  .footer-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+    gap: 8px;
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 480px) {
+    .player-stats { grid-template-columns: repeat(3, 1fr); font-size: 11px; }
+    .session-summary { font-size: 12px; }
+    .session-summary strong { font-size: 14px; }
+    header.app-head h1 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-head">
+    <div>
+      <h1>🏸 Badminton Cost Share</h1>
+      <div class="sub" id="todayLine">Loading…</div>
+    </div>
+    <button class="ghost" id="resetAllBtn" title="Reset all data">Reset</button>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="sessions">Sessions</div>
+    <div class="tab" data-tab="settlement">Settlement</div>
+  </div>
+
+  <div class="toolbar" id="statsBar"></div>
+
+  <div id="tab-sessions"></div>
+  <div id="tab-settlement" class="hidden"></div>
+</div>
+
+<script>
+/* =========================================================================
+   Badminton Cost Share Dashboard — v4
+   Single-file, self-contained, localStorage-backed.
+   ========================================================================= */
+
+const VERSION = 'v4';
+const STORE_KEY = 'badminton-cost-share-' + VERSION;
+
+const PLAYERS = [
+  'Anand', 'Dhuwarakesh', 'Prasanna', 'Sathick', 'Andrew',
+  'Kamalakannan', 'Praveen', 'Edwin', 'Ibrahim'
+];
+const PAYER = 'Anand';
+
+/* Session schedule. Year = 2026. */
+const SESSIONS = [
+  { id: 's1',  date: '2026-03-28', venue: 'Crossley',    cost: 30 },
+  { id: 's2',  date: '2026-04-12', venue: 'Crossley',    cost: 30 },
+  { id: 's3',  date: '2026-04-18', venue: 'Crossley',    cost: 30 },
+  { id: 's4',  date: '2026-04-25', venue: 'Lightcliffe', cost: 25 },
+  { id: 's5',  date: '2026-05-02', venue: 'Crossley',    cost: 30 },
+  { id: 's6',  date: '2026-05-09', venue: 'Lightcliffe', cost: 25 },
+  { id: 's7',  date: '2026-05-16', venue: 'Lightcliffe', cost: 25 },
+  { id: 's8',  date: '2026-05-23', venue: 'Lightcliffe', cost: 25 },
+  { id: 's9',  date: '2026-05-30', venue: 'Lightcliffe', cost: 25 },
+  { id: 's10', date: '2026-06-06', venue: 'Lightcliffe', cost: 25 },
+  { id: 's11', date: '2026-06-13', venue: 'Lightcliffe', cost: 25 },
+  { id: 's12', date: '2026-06-20', venue: 'Lightcliffe', cost: 25 },
+  { id: 's13', date: '2026-06-27', venue: 'Lightcliffe', cost: 25 },
+  { id: 's14', date: '2026-07-04', venue: 'Crossley',    cost: 30 },
+  { id: 's15', date: '2026-07-11', venue: 'Crossley',    cost: 30 },
+];
+
+/* Seeded attendance — players present at each played session. */
+const SEED_ATTENDANCE = {
+  s1: ['Anand', 'Dhuwarakesh', 'Sathick', 'Kamalakannan', 'Praveen', 'Edwin'],
+  s2: ['Dhuwarakesh', 'Prasanna', 'Sathick', 'Andrew', 'Ibrahim'],
+  s3: ['Anand', 'Praveen', 'Dhuwarakesh', 'Edwin', 'Prasanna', 'Ibrahim'],
+};
+
+/* Seeded payments to Anand. */
+const SEED_PAYMENTS = [
+  { from: 'Andrew',   amount: 6, note: 'seed', date: '2026-04-12' },
+  { from: 'Sathick',  amount: 6, note: 'seed', date: '2026-04-12' },
+  { from: 'Ibrahim',  amount: 6, note: 'seed', date: '2026-04-12' },
+  { from: 'Prasanna', amount: 6, note: 'seed', date: '2026-04-12' },
+];
+
+/* ---------- State ---------- */
+
+function defaultState() {
+  const attendance = {};
+  const shuttle = {};
+  for (const s of SESSIONS) {
+    attendance[s.id] = SEED_ATTENDANCE[s.id] ? [...SEED_ATTENDANCE[s.id]] : [];
+    shuttle[s.id] = { cost: 0, sharedBy: [] };
+  }
+  return {
+    version: VERSION,
+    attendance,
+    shuttle,
+    payments: [...SEED_PAYMENTS],
+    openSessions: {}, // sessionId -> bool
+  };
+}
+
+function loadState() {
+  // Clear stale localStorage from older versions
+  for (const k of Object.keys(localStorage)) {
+    if (k.startsWith('badminton-cost-share-') && k !== STORE_KEY) {
+      localStorage.removeItem(k);
+    }
+  }
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    if (parsed.version !== VERSION) return defaultState();
+    // Patch in any missing sessions (defensive).
+    const def = defaultState();
+    for (const s of SESSIONS) {
+      if (!parsed.attendance[s.id]) parsed.attendance[s.id] = def.attendance[s.id];
+      if (!parsed.shuttle[s.id])    parsed.shuttle[s.id]    = def.shuttle[s.id];
+    }
+    if (!parsed.openSessions) parsed.openSessions = {};
+    if (!Array.isArray(parsed.payments)) parsed.payments = [...SEED_PAYMENTS];
+    return parsed;
+  } catch (e) {
+    console.warn('Bad state, resetting', e);
+    return defaultState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+
+let state = loadState();
+let activeTab = 'sessions';
+
+/* ---------- Date helpers ---------- */
+
+function todayISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function isPlayed(dateISO) {
+  return dateISO <= todayISO();
+}
+
+function fmtDate(iso) {
+  // "2026-04-18" -> "Fri 18 Apr 2026"
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const dow = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()];
+  const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1];
+  return `${dow} ${d} ${mon} ${y}`;
+}
+
+function fmtMoney(n) {
+  if (n === 0) return '£0.00';
+  const sign = n < 0 ? '-' : '';
+  return sign + '£' + Math.abs(n).toFixed(2);
+}
+
+/* ---------- Computations ---------- */
+
+function sessionPerHead(session) {
+  const present = state.attendance[session.id] || [];
+  if (present.length === 0) return 0;
+  return session.cost / present.length;
+}
+
+function shuttlePerHead(session) {
+  const sh = state.shuttle[session.id];
+  if (!sh || !sh.cost || sh.sharedBy.length === 0) return 0;
+  return sh.cost / sh.sharedBy.length;
+}
+
+/** For a played session, returns map: playerName -> amount they owe Anand for THIS session. */
+function sessionCharges(session) {
+  const charges = {};
+  for (const p of PLAYERS) charges[p] = 0;
+  if (!isPlayed(session.date)) return charges;
+
+  const present = state.attendance[session.id] || [];
+  const courtPer = present.length ? session.cost / present.length : 0;
+  for (const p of present) charges[p] += courtPer;
+
+  const sh = state.shuttle[session.id] || { cost: 0, sharedBy: [] };
+  if (sh.cost > 0 && sh.sharedBy.length > 0) {
+    const per = sh.cost / sh.sharedBy.length;
+    for (const p of sh.sharedBy) charges[p] += per;
+  }
+  return charges;
+}
+
+/** Aggregate: each player's total cost share, paid, and balance owed to Anand. */
+function computeBalances() {
+  const owedRaw = {}; // gross share
+  for (const p of PLAYERS) owedRaw[p] = 0;
+  for (const s of SESSIONS) {
+    const c = sessionCharges(s);
+    for (const p of PLAYERS) owedRaw[p] += c[p];
+  }
+  const paid = {};
+  for (const p of PLAYERS) paid[p] = 0;
+  for (const pay of state.payments) {
+    if (paid[pay.from] !== undefined) paid[pay.from] += pay.amount;
+  }
+  const balance = {};
+  for (const p of PLAYERS) balance[p] = +(owedRaw[p] - paid[p]).toFixed(2);
+
+  // Anand never owes himself; his "balance" is the net still owed TO him.
+  let netOwedToAnand = 0;
+  for (const p of PLAYERS) {
+    if (p === PAYER) continue;
+    netOwedToAnand += balance[p];
+  }
+  balance[PAYER] = +(-netOwedToAnand).toFixed(2); // negative = others owe him
+
+  return { owedRaw, paid, balance, netOwedToAnand: +netOwedToAnand.toFixed(2) };
+}
+
+/* ---------- Rendering ---------- */
+
+const $ = (sel) => document.querySelector(sel);
+
+function setTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === name);
+  });
+  $('#tab-sessions').classList.toggle('hidden', name !== 'sessions');
+  $('#tab-settlement').classList.toggle('hidden', name !== 'settlement');
+  render();
+}
+
+function renderHead() {
+  $('#todayLine').textContent =
+    `Today: ${fmtDate(todayISO())} · Payer: ${PAYER}`;
+}
+
+function renderStats() {
+  const played = SESSIONS.filter(s => isPlayed(s.date)).length;
+  const upcoming = SESSIONS.length - played;
+  const totalCourt = SESSIONS
+    .filter(s => isPlayed(s.date))
+    .reduce((sum, s) => sum + s.cost, 0);
+  const totalShuttle = SESSIONS
+    .filter(s => isPlayed(s.date))
+    .reduce((sum, s) => sum + (state.shuttle[s.id]?.cost || 0), 0);
+  $('#statsBar').innerHTML = `
+    <span class="pill">${played} played</span>
+    <span class="pill">${upcoming} upcoming</span>
+    <span class="pill">Court spent: ${fmtMoney(totalCourt)}</span>
+    <span class="pill">Shuttle spent: ${fmtMoney(totalShuttle)}</span>
+  `;
+}
+
+function renderSessions() {
+  const root = $('#tab-sessions');
+  const html = SESSIONS.map(s => {
+    const played = isPlayed(s.date);
+    const open = !!state.openSessions[s.id];
+    const present = state.attendance[s.id] || [];
+    const sh = state.shuttle[s.id] || { cost: 0, sharedBy: [] };
+
+    const courtPer = present.length ? (s.cost / present.length) : 0;
+    const shPer = (sh.cost && sh.sharedBy.length) ? (sh.cost / sh.sharedBy.length) : 0;
+
+    const charges = sessionCharges(s);
+    const breakdownRows = played
+      ? PLAYERS
+          .filter(p => charges[p] > 0)
+          .map(p => `<div class="who">${p}</div><div class="amt">${fmtMoney(charges[p])}</div>`)
+          .join('')
+      : '';
+
+    const playerChips = PLAYERS.map(p => {
+      const on = present.includes(p);
+      return `<div class="chip ${on ? 'on' : ''}" data-action="toggle-att" data-sid="${s.id}" data-p="${p}">${p}</div>`;
+    }).join('');
+
+    const shuttleChips = PLAYERS.map(p => {
+      const on = sh.sharedBy.includes(p);
+      return `<div class="chip ${on ? 'shuttle-on' : ''}" data-action="toggle-shuttle" data-sid="${s.id}" data-p="${p}">${p}</div>`;
+    }).join('');
+
+    return `
+      <div class="session-card ${open ? 'open' : ''}" data-sid="${s.id}">
+        <div class="session-head" data-action="toggle-open" data-sid="${s.id}">
+          <div>
+            <div class="session-title">
+              ${fmtDate(s.date)}
+              <span class="badge ${played ? 'played' : 'upcoming'}">${played ? 'played' : 'upcoming'}</span>
+            </div>
+            <div class="session-meta">
+              <span>📍 ${s.venue}</span>
+              <span>· Court £${s.cost}</span>
+              <span>· ${present.length} player${present.length === 1 ? '' : 's'}</span>
+              ${sh.cost > 0 ? `<span>· 🏸 £${sh.cost.toFixed(2)}</span>` : ''}
+            </div>
+          </div>
+          <div class="session-summary">
+            ${played && present.length
+              ? `<strong>${fmtMoney(courtPer + shPer)}</strong>per head`
+              : `<strong>—</strong>${present.length ? 'pending' : 'no attendance'}`}
+            <span class="caret">▶</span>
+          </div>
+        </div>
+        <div class="session-body">
+          <div class="section-label">Attendance (tap to toggle)</div>
+          <div class="chip-row">${playerChips}</div>
+
+          <div class="section-label">Shuttlecock cost</div>
+          <div class="shuttle-row">
+            <label>Cost £</label>
+            <input type="number" min="0" step="0.01" value="${sh.cost || ''}"
+                   data-action="shuttle-cost" data-sid="${s.id}" placeholder="0.00" />
+            <span style="color: var(--muted); font-size: 12px;">
+              ${sh.sharedBy.length ? `÷ ${sh.sharedBy.length} = ${fmtMoney(shPer)} each` : 'Select sharers below'}
+            </span>
+          </div>
+          <div class="chip-row">${shuttleChips}</div>
+
+          ${breakdownRows ? `
+            <div class="section-label">Per-player charge this session</div>
+            <div class="breakdown">${breakdownRows}</div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+  root.innerHTML = html;
+}
+
+function renderSettlement() {
+  const root = $('#tab-settlement');
+  const { owedRaw, paid, balance, netOwedToAnand } = computeBalances();
+
+  const cards = PLAYERS.map(p => {
+    if (p === PAYER) {
+      const cls = netOwedToAnand > 0.005 ? 'credit' : 'clear';
+      return `
+        <div class="player-card anand">
+          <div class="player-head">
+            <div class="player-name">${p} <span style="font-weight:400;color:var(--muted);font-size:12px;">(payer)</span></div>
+            <div class="player-balance ${cls}">${fmtMoney(netOwedToAnand)}</div>
+          </div>
+          <div class="player-stats">
+            <div>Out of pocket<strong>${fmtMoney(SESSIONS.filter(s => isPlayed(s.date)).reduce((sum, s) => sum + s.cost + (state.shuttle[s.id]?.cost || 0), 0))}</strong></div>
+            <div>Self share<strong>${fmtMoney(owedRaw[p])}</strong></div>
+            <div>Net owed to him<strong>${fmtMoney(netOwedToAnand)}</strong></div>
+          </div>
+        </div>
+      `;
+    }
+    const bal = balance[p];
+    let cls = 'clear', label = 'settled';
+    if (bal > 0.005) { cls = 'owes'; label = 'owes'; }
+    else if (bal < -0.005) { cls = 'credit'; label = 'credit'; }
+
+    const myPayments = state.payments
+      .map((pay, i) => ({ ...pay, _i: i }))
+      .filter(pay => pay.from === p);
+
+    return `
+      <div class="player-card">
+        <div class="player-head">
+          <div class="player-name">${p}</div>
+          <div class="player-balance ${cls}">${fmtMoney(Math.abs(bal))} <span style="font-size:11px;color:var(--muted);font-weight:500;">${label}</span></div>
+        </div>
+        <div class="player-stats">
+          <div>Total share<strong>${fmtMoney(owedRaw[p])}</strong></div>
+          <div>Paid<strong>${fmtMoney(paid[p])}</strong></div>
+          <div>Balance<strong>${fmtMoney(bal)}</strong></div>
+        </div>
+        <div class="pay-row">
+          <input type="number" min="0" step="0.01" placeholder="£ amount"
+                 data-action="pay-input" data-p="${p}" />
+          <button data-action="add-pay" data-p="${p}">+ Add payment</button>
+        </div>
+        ${myPayments.length ? `
+          <ul class="payments-list">
+            ${myPayments.map(pay => `
+              <li>
+                <span>${fmtMoney(pay.amount)} ${pay.date ? `· ${pay.date}` : ''} ${pay.note ? `· ${pay.note}` : ''}</span>
+                <span class="x" data-action="del-pay" data-i="${pay._i}" title="Remove">✕</span>
+              </li>
+            `).join('')}
+          </ul>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  // "Who pays whom" — every player with positive balance pays Anand.
+  const debtors = PLAYERS
+    .filter(p => p !== PAYER && balance[p] > 0.005)
+    .map(p => ({ p, amt: balance[p] }))
+    .sort((a, b) => b.amt - a.amt);
+
+  const whoPaysHTML = debtors.length
+    ? debtors.map(d => `
+        <div>${d.p} <span class="arrow">→</span> ${PAYER}</div>
+        <div class="amt">${fmtMoney(d.amt)}</div>
+      `).join('')
+    : `<div class="empty">All settled up 🎉</div>`;
+
+  root.innerHTML = `
+    ${cards}
+    <div class="summary-block">
+      <h3>Who pays whom</h3>
+      <div class="who-pays">${whoPaysHTML}</div>
+    </div>
+    <div class="footer-actions">
+      <button class="ghost" id="exportBtn">Export JSON</button>
+      <button class="danger" id="resetPaymentsBtn">Reset payments</button>
+    </div>
+  `;
+
+  $('#exportBtn').addEventListener('click', exportJSON);
+  $('#resetPaymentsBtn').addEventListener('click', () => {
+    if (confirm('Clear ALL recorded payments? Seeded payments will return on next reload.')) {
+      state.payments = [];
+      saveState();
+      render();
+    }
+  });
+}
+
+function render() {
+  renderHead();
+  renderStats();
+  if (activeTab === 'sessions') renderSessions();
+  else renderSettlement();
+}
+
+/* ---------- Event handling (delegated) ---------- */
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-action]');
+  if (!t) return;
+  const action = t.dataset.action;
+
+  if (action === 'toggle-open') {
+    const sid = t.dataset.sid;
+    state.openSessions[sid] = !state.openSessions[sid];
+    saveState();
+    // Toggle just the card class to preserve scroll & inputs without full re-render.
+    const card = document.querySelector(`.session-card[data-sid="${sid}"]`);
+    if (card) card.classList.toggle('open');
+    return;
+  }
+
+  if (action === 'toggle-att') {
+    const { sid, p } = t.dataset;
+    const arr = state.attendance[sid];
+    const idx = arr.indexOf(p);
+    if (idx >= 0) arr.splice(idx, 1); else arr.push(p);
+    saveState();
+    render();
+    return;
+  }
+
+  if (action === 'toggle-shuttle') {
+    const { sid, p } = t.dataset;
+    const arr = state.shuttle[sid].sharedBy;
+    const idx = arr.indexOf(p);
+    if (idx >= 0) arr.splice(idx, 1); else arr.push(p);
+    saveState();
+    render();
+    return;
+  }
+
+  if (action === 'add-pay') {
+    const p = t.dataset.p;
+    const input = document.querySelector(`input[data-action="pay-input"][data-p="${p}"]`);
+    const amt = parseFloat(input.value);
+    if (!amt || amt <= 0) { input.focus(); return; }
+    state.payments.push({
+      from: p,
+      amount: +amt.toFixed(2),
+      date: todayISO(),
+      note: '',
+    });
+    input.value = '';
+    saveState();
+    render();
+    return;
+  }
+
+  if (action === 'del-pay') {
+    const i = parseInt(t.dataset.i, 10);
+    state.payments.splice(i, 1);
+    saveState();
+    render();
+    return;
+  }
+});
+
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.action === 'shuttle-cost') {
+    const sid = t.dataset.sid;
+    const v = parseFloat(t.value) || 0;
+    state.shuttle[sid].cost = v;
+    saveState();
+    // Update only the helper text & summary without losing focus.
+    const sh = state.shuttle[sid];
+    const per = sh.sharedBy.length ? sh.cost / sh.sharedBy.length : 0;
+    const helper = t.parentElement.querySelector('span');
+    if (helper) {
+      helper.textContent = sh.sharedBy.length
+        ? `÷ ${sh.sharedBy.length} = ${fmtMoney(per)} each`
+        : 'Select sharers below';
+    }
+    // Refresh stats bar (totals depend on shuttle cost).
+    renderStats();
+  }
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => setTab(tab.dataset.tab));
+});
+
+$('#resetAllBtn').addEventListener('click', () => {
+  if (confirm('Reset ALL data (attendance, shuttle, payments)? Seeded data will be restored.')) {
+    localStorage.removeItem(STORE_KEY);
+    state = defaultState();
+    saveState();
+    render();
+  }
+});
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `badminton-cost-share-${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- Boot ---------- */
+saveState();
+render();
+</script>
+</body>
+</html>
